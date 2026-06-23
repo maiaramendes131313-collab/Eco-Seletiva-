@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco-Seletiva: Mestre da Classificação</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes pop {
+            0% { transform: scale(0.9); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop { animation: pop 0.3s ease-out; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col items-center justify-center p-4">
+
+    <header class="w-full max-w-lg mb-6 text-center">
+        <h1 class="text-3xl font-black text-emerald-800">Eco-Seletiva ♻️</h1>
+        <div class="flex justify-between mt-4 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 font-bold text-lg">
+            <span id="score" class="text-emerald-600">Pontos: 0</span>
+            <span id="lives" class="text-rose-600">Vidas: 3</span>
+        </div>
+    </header>
+
+    <main id="game-container" class="w-full max-w-lg bg-white p-8 rounded-3xl shadow-xl border border-slate-100 text-center">
+        <div id="game-ui">
+            <div id="item-display" class="mb-8">
+                <div id="item-icon" class="text-8xl mb-4 animate-pop">🍎</div>
+                <h2 id="item-name" class="text-2xl font-bold text-slate-700">Carregando...</h2>
+                <p class="text-slate-500 mt-2">Onde descartar este item?</p>
+            </div>
+
+            <div id="buttons-grid" class="grid grid-cols-2 gap-3">
+                <button onclick="checkAnswer('plastico')" class="bg-red-500 hover:bg-red-600 text-white p-3 rounded-xl font-bold transition-all active:scale-95">Plástico</button>
+                <button onclick="checkAnswer('papel')" class="bg-blue-500 hover:bg-blue-600 text-white p-3 rounded-xl font-bold transition-all active:scale-95">Papel</button>
+                <button onclick="checkAnswer('vidro')" class="bg-green-500 hover:bg-green-600 text-white p-3 rounded-xl font-bold transition-all active:scale-95">Vidro</button>
+                <button onclick="checkAnswer('metal')" class="bg-yellow-500 hover:bg-yellow-600 text-white p-3 rounded-xl font-bold transition-all active:scale-95">Metal</button>
+                <button onclick="checkAnswer('organico')" class="bg-orange-600 hover:bg-orange-700 text-white p-3 rounded-xl font-bold transition-all active:scale-95">Orgânico</button>
+                <button onclick="checkAnswer('rejeito')" class="bg-slate-700 hover:bg-slate-800 text-white p-3 rounded-xl font-bold transition-all active:scale-95">Rejeito</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const allItems = [
+            // Plástico
+            { name: 'Garrafa PET', type: 'plastico', emoji: '🥤' },
+            { name: 'Embalagem de Limpeza', type: 'plastico', emoji: '🧼' },
+            { name: 'Sacolinha Plástica', type: 'plastico', emoji: '🛍️' },
+            { name: 'Escova de Dentes', type: 'plastico', emoji: '🪥' },
+            { name: 'Pote de Margarina', type: 'plastico', emoji: '🥡' },
+            { name: 'Copo Descartável', type: 'plastico', emoji: '🥛' },
+            // Papel
+            { name: 'Jornal Velho', type: 'papel', emoji: '📰' },
+            { name: 'Papelão', type: 'papel', emoji: '📦' },
+            { name: 'Caderno Velho', type: 'papel', emoji: '📓' },
+            { name: 'Envelopes', type: 'papel', emoji: '✉️' },
+            { name: 'Revista Antiga', type: 'papel', emoji: '📖' },
+            // Vidro
+            { name: 'Garrafa de Vinho', type: 'vidro', emoji: '🍾' },
+            { name: 'Pote de Geleia', type: 'vidro', emoji: '🍯' },
+            { name: 'Copo de Vidro', type: 'vidro', emoji: '🥃' },
+            { name: 'Frasco de Perfume', type: 'vidro', emoji: '🧴' },
+            // Metal
+            { name: 'Lata de Refrigerante', type: 'metal', emoji: '🥫' },
+            { name: 'Lata de Ervilha', type: 'metal', emoji: '🥫' },
+            { name: 'Tampinha de Metal', type: 'metal', emoji: '🔘' },
+            { name: 'Prego Enferrujado', type: 'metal', emoji: '🔩' },
+            { name: 'Latas de Conserva', type: 'metal', emoji: '🥫' },
+            // Orgânico
+            { name: 'Casca de Banana', type: 'organico', emoji: '🍌' },
+            { name: 'Casca de Legumes', type: 'organico', emoji: '🥕' },
+            { name: 'Resto de Comida', type: 'organico', emoji: '🥗' },
+            { name: 'Casca de Ovo', type: 'organico', emoji: '🥚' },
+            { name: 'Borra de Café', type: 'organico', emoji: '☕' },
+            // Rejeito
+            { name: 'Papel de Pizza Sujo', type: 'rejeito', emoji: '🍕' },
+            { name: 'Bituca de Cigarro', type: 'rejeito', emoji: '🚬' },
+            { name: 'Papel Higiênico Usado', type: 'rejeito', emoji: '🧻' },
+            { name: 'Fralda Descartável', type: 'rejeito', emoji: '👶' },
+            { name: 'Espelho Quebrado', type: 'rejeito', emoji: '🪞' },
+            { name: 'Cerâmica Quebrada', type: 'rejeito', emoji: '🏺' }
+        ];
+
+        let availableItems = [...allItems];
+        let score = 0;
+        let lives = 3;
+        let currentItem = null;
+
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const itemIcon = document.getElementById('item-icon');
+        const itemName = document.getElementById('item-name');
+        const gameUI = document.getElementById('game-ui');
+
+        function loadItem() {
+            if (availableItems.length === 0) {
+                endGame(true);
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * availableItems.length);
+            currentItem = availableItems[randomIndex];
+            availableItems.splice(randomIndex, 1);
+
+            itemIcon.innerText = currentItem.emoji;
+            itemIcon.classList.remove('animate-pop');
+            void itemIcon.offsetWidth; 
+            itemIcon.classList.add('animate-pop');
+            itemName.innerText = currentItem.name;
+        }
+
+        function checkAnswer(type) {
+            if (type === currentItem.type) {
+                score += 10;
+                scoreEl.innerText = `Pontos: ${score}`;
+            } else {
+                lives -= 1;
+                livesEl.innerText = `Vidas: ${lives}`;
+                if (lives <= 0) {
+                    endGame(false);
+                    return;
+                }
+            }
+            loadItem();
+        }
+
+        function endGame(won) {
+            gameUI.innerHTML = `
+                <div class="py-10">
+                    <h2 class="text-3xl font-bold ${won ? 'text-emerald-600' : 'text-rose-600'} mb-4">
+                        ${won ? 'Parabéns! Você completou!' : 'Fim de Jogo!'}
+                    </h2>
+                    <p class="text-xl mb-6">Sua pontuação final: ${score}</p>
+                    <button onclick="location.reload()" class="bg-slate-800 text-white px-8 py-3 rounded-xl font-bold hover:bg-slate-900 transition-all">Jogar Novamente</button>
+                </div>
+            `;
+        }
+
+        // Initialize first item
+        loadItem();
+    </script>
+</body>
+</html>
